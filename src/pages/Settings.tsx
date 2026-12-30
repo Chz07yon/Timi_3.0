@@ -1,4 +1,5 @@
-import { useEventStore } from '../store/useEventStore'
+import { useState } from 'react'
+import { useEventStore, endTimeFromLocal } from '../store/useEventStore'
 
 const TIMEZONES = [
   'UTC',
@@ -37,6 +38,7 @@ export default function Settings() {
     timezone: state.timezone,
     mode: state.mode,
     durationMinutes: state.durationMinutes,
+    endMs: state.endMs,
     isPaused: state.isPaused,
     isRunning: state.isRunning(),
     setEventName: state.setEventName,
@@ -50,6 +52,11 @@ export default function Settings() {
     adjustMinutes: state.adjustMinutes,
     reset: state.reset,
   }))
+
+  // The end-time input is owned locally so what the user types stays visible.
+  // It is only committed to the store when Start is pressed with a valid value.
+  const [endTimeValue, setEndTimeValue] = useState('')
+  const [endTimeError, setEndTimeError] = useState('')
 
   return (
     <div className="settings">
@@ -86,7 +93,10 @@ export default function Settings() {
               name="mode"
               value="duration"
               checked={mode === 'duration'}
-              onChange={() => setMode('duration')}
+              onChange={() => {
+                setMode('duration')
+                setEndTimeError('')
+              }}
             />
             Duration
           </label>
@@ -121,15 +131,20 @@ export default function Settings() {
             <span className="zone">Read in {timezone}</span>
             <input
               className="input"
+              data-testid="end-time-input"
               type="datetime-local"
-              value=""
-              onChange={(e) => setEndTime(e.target.value)}
+              value={endTimeValue}
+              onChange={(e) => {
+                setEndTimeValue(e.target.value)
+                setEndTimeError('')
+              }}
             />
+            {endTimeError && <span className="error">{endTimeError}</span>}
           </label>
         )}
 
         <div className="actions">
-          <button type="button" className="button" onClick={start} disabled={isRunning}>
+          <button type="button" className="button" onClick={handleStart} disabled={isRunning}>
             Start
           </button>
           {isPaused ? (
@@ -160,8 +175,29 @@ export default function Settings() {
     </div>
   )
 
+  function handleStart() {
+    if (mode === 'duration') {
+      setEndTimeError('')
+      start()
+      return
+    }
+    const value = endTimeValue.trim()
+    if (!value) {
+      setEndTimeError('')
+      return
+    }
+    const target = endTimeFromLocal(value, timezone)
+    if (Number.isNaN(target) || target <= Date.now()) {
+      setEndTimeError('End time must be in the future.')
+      return
+    }
+    setEndTimeError('')
+    setEndTime(value)
+    start()
+  }
+
   function handleReset() {
-    if (window.confirm('Reset the event clock and clear the countdown?')) {
+    if (window.confirm('Reset the countdown?')) {
       reset(true)
     }
   }

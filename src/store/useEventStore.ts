@@ -115,14 +115,17 @@ function pickData(state: EventStore): EventState {
   return data as unknown as EventState
 }
 
-let lastBroadcast = ''
-
-const channel =
-  typeof BroadcastChannel !== 'undefined'
-    ? new BroadcastChannel('event-clock')
-    : null
-
 export function createEventStore(initial?: Partial<EventState>) {
+  let lastBroadcast = ''
+  // Suppress re-broadcast while applying an incoming message, so two
+  // instances sharing one channel name don't echo changes back and forth.
+  let applying = false
+
+  const channel =
+    typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel('event-clock')
+      : null
+
   const store = create<EventStore>((set, get) => ({
     ...defaultState,
     ...(load() ? pickData(load() as EventStore) : {}),
@@ -165,10 +168,8 @@ export function createEventStore(initial?: Partial<EventState>) {
 
     reset: (confirmed) => {
       if (!confirmed) return
-      set({
-        ...defaultState,
-        timezone: get().timezone,
-      })
+      // Clear the countdown only; keep event name, time zone, mode and duration.
+      set({ endMs: null, pausedMs: null, isPaused: false })
     },
 
     remainingMs: () => {
@@ -185,9 +186,10 @@ export function createEventStore(initial?: Partial<EventState>) {
 
   // Persist every change and sync across tabs. Only plain data is sent - the
   // zustand state also holds functions, which structured clone cannot copy.
-  // BroadcastChannel never delivers to the sending tab, and the payload guard
-  // below prevents echo loops between tabs.
+  // While applying an incoming message we suppress re-broadcast so two
+  // instances sharing one channel name don't echo changes back and forth.
   store.subscribe((state) => {
+    if (applying) return
     const data = pickData(state)
     const payload = JSON.stringify(data)
     if (payload !== lastBroadcast) {
@@ -212,7 +214,12 @@ export function createEventStore(initial?: Partial<EventState>) {
         Object.keys(next).length &&
         JSON.stringify(next) !== JSON.stringify(current)
       ) {
-        store.setState(next as Partial<EventState>) // merge data; actions stay intact
+        applying = true
+        try {
+          store.setState(next as Partial<EventState>) // merge data; actions stay intact
+        } finally {
+          applying = false
+        }
       }
     }
   }

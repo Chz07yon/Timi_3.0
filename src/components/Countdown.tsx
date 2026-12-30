@@ -17,17 +17,32 @@ export function Countdown() {
   const isAtZero = useEventStore((state) => state.isAtZero())
   const remaining = useEventStore((state) => state.remainingMs())
 
-  const [shown, setShown] = useState(() => formatRemaining(remaining))
+  // Force a re-render on second boundaries so the displayed seconds advance
+  // in step with real time, independent of store actions.
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    const tick = () => setShown(formatRemaining(useEventStore.getState().remainingMs()))
-    tick()
-    const interval = setInterval(tick, 1000)
-    const resync = () => tick()
+    let timeout: any
+    let interval: any
+    const start = () => {
+      clearTimeout(timeout)
+      clearInterval(interval)
+      // Tick once now so any state change that remounts the component shows
+      // the current second right away.
+      setTick((t) => t + 1)
+      const msToBoundary = 1000 - (Date.now() % 1000)
+      timeout = setTimeout(() => {
+        setTick((t) => t + 1)
+        interval = setInterval(() => setTick((t) => t + 1), 1000)
+      }, msToBoundary)
+    }
+    start()
+    const resync = start
     window.addEventListener('visibilitychange', resync)
     window.addEventListener('focus', resync)
     window.addEventListener('pageshow', resync)
     return () => {
+      clearTimeout(timeout)
       clearInterval(interval)
       window.removeEventListener('visibilitychange', resync)
       window.removeEventListener('focus', resync)
@@ -35,11 +50,15 @@ export function Countdown() {
     }
   }, [])
 
+  // Reading `tick` in render makes Date.now()-driven remainingMs recompute
+  // every second instead of going stale between ticks.
+  void tick
+
   if (isAtZero) {
     return <div className="countdown times-up">Time's up</div>
   }
   if (isPaused) {
-    return <div className="countdown paused">{shown} &mdash; paused</div>
+    return <div className="countdown paused">{formatRemaining(remaining)} &mdash; paused</div>
   }
-  return <div className="countdown">{shown}</div>
+  return <div className="countdown">{formatRemaining(remaining)}</div>
 }
