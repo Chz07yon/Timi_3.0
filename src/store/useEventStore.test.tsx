@@ -398,6 +398,30 @@ describe('Settings component — end time input', () => {
     expect(after.endMs).toBeNull()
     expect(after.isRunning()).toBe(false)
   })
+
+  it('disables Start while paused; Resume and Reset remain enabled', () => {
+    const st = useEventStore.getState()
+    st.setTimezone('UTC')
+    st.setEndTime(utcWallClock(EPOCH + 60 * 60000))
+    st.start()
+    setNow(EPOCH + 40 * 60000) // 20 minutes remain
+    st.pause() // frozen at 20:00, paused
+
+    const { getByRole } = render(<Settings />)
+    const startBtn = getByRole('button', { name: /Start/i })
+    const resumeBtn = getByRole('button', { name: /Resume/i })
+    const resetBtn = getByRole('button', { name: /Reset/i })
+
+    expect(startBtn).toBeDisabled()
+    expect(resumeBtn).not.toBeDisabled()
+    expect(resetBtn).not.toBeDisabled()
+
+    act(() => {
+      fireEvent.click(resumeBtn)
+    })
+    expect(useEventStore.getState().isPaused).toBe(false)
+    expect(useEventStore.getState().remainingMs()).toBe(20 * 60000)
+  })
 })
 
 describe('Display component', () => {
@@ -461,6 +485,60 @@ describe('Display component', () => {
     expect(st.isRunning()).toBe(true)
     expect(st.isAtZero()).toBe(false)
     expect(st.remainingMs()).toBe(60 * 60000)
+  })
+
+  it('shows frozen remaining time with a "Paused" label when paused', () => {
+    const st = useEventStore.getState()
+    st.setTimezone('UTC')
+    st.setEndTime(utcWallClock(EPOCH + 60 * 60000))
+    st.start()
+    setNow(EPOCH + 40 * 60000) // 20 minutes remain
+    st.pause() // freeze at 20:00
+
+    render(<Display />)
+    expect(screen.getByText(/00:20:00/)).toBeInTheDocument()
+    expect(screen.getByText(/Paused/i)).toBeInTheDocument()
+    // Still frozen as time advances while paused.
+    setNow(EPOCH + 45 * 60000)
+    expect(screen.getByText(/00:20:00/)).toBeInTheDocument()
+  })
+
+  it('shows countdown neutral when over 10 min remain', () => {
+    const st = useEventStore.getState()
+    st.setTimezone('UTC')
+    st.setEndTime(utcWallClock(EPOCH + 20 * 60000))
+    st.start()
+    render(<Display />)
+    expect(screen.getByText('00:20:00')).toBeInTheDocument()
+    expect(screen.getByText('00:20:00').closest('.countdown')).not.toHaveClass('warning')
+    expect(screen.getByText('00:20:00').closest('.countdown')).not.toHaveClass('urgent')
+  })
+
+  it('shows countdown amber under 10 min remain', () => {
+    const st = useEventStore.getState()
+    st.setTimezone('UTC')
+    st.setEndTime(utcWallClock(EPOCH + 8 * 60000))
+    st.start()
+    render(<Display />)
+    expect(screen.getByText('00:08:00').closest('.countdown')).toHaveClass('warning')
+  })
+
+  it('shows countdown red under 1 min remain', () => {
+    const st = useEventStore.getState()
+    st.setTimezone('UTC')
+    st.setEndTime(utcWallClock(EPOCH + 60000)) // 1 minute from EPOCH
+    st.start()
+    setNow(EPOCH + 30000) // 30 seconds elapsed → 30 seconds remain
+    render(<Display />)
+    expect(screen.getByText('00:00:30').closest('.countdown')).toHaveClass('urgent')
+  })
+
+  it('shows countdown red when Time\'s up', () => {
+    const st = useEventStore.getState()
+    st.setEndTime(utcWallClock(EPOCH - 10 * 60000))
+    st.start()
+    render(<Display />)
+    expect(screen.getByText(/Time\'s up/i).closest('.countdown')).toHaveClass('times-up')
   })
 })
 

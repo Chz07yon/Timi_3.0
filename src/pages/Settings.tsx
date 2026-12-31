@@ -144,7 +144,7 @@ export default function Settings() {
         )}
 
         <div className="actions">
-          <button type="button" className="button" onClick={handleStart} disabled={isRunning}>
+          <button type="button" className="button" onClick={handleStart} disabled={isRunning || isPaused}>
             Start
           </button>
           {isPaused ? (

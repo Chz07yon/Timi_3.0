@@ -5,8 +5,9 @@ import { useEventStore } from '../store/useEventStore'
 export default function Display() {
   const eventName = useEventStore((state) => state.eventName)
   const endMs = useEventStore((state) => state.endMs)
-  const isRunning = useEventStore((state) => state.isRunning())
-  const hasCountdown = endMs != null && isRunning
+  const pausedMs = useEventStore((state) => state.pausedMs)
+  // A countdown exists while running OR paused (frozen remaining time).
+  const hasCountdown = endMs != null || pausedMs != null
 
   return (
     <div className="display">

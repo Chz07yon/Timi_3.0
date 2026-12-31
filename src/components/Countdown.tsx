@@ -54,11 +54,28 @@ export function Countdown() {
   // every second instead of going stale between ticks.
   void tick
 
+  // Color states: neutral while plenty of time remains, amber under 10 min,
+  // red under 1 min. Paused shows amber; Time's up stays red.
+  let colorClass = ''
   if (isAtZero) {
-    return <div className="countdown times-up">Time's up</div>
+    colorClass = 'times-up'
+  } else if (isPaused) {
+    colorClass = 'paused'
+  } else if (remaining != null && remaining < 60000) {
+    colorClass = 'urgent'
+  } else if (remaining != null && remaining < 600000) {
+    colorClass = 'warning'
+  }
+
+  if (isAtZero) {
+    return <div className={`countdown ${colorClass}`}>Time's up</div>
   }
   if (isPaused) {
-    return <div className="countdown paused">{formatRemaining(remaining)} &mdash; paused</div>
+    return (
+      <div className={`countdown ${colorClass}`}>
+        {formatRemaining(remaining)} &mdash; Paused
+      </div>
+    )
   }
-  return <div className="countdown">{formatRemaining(remaining)}</div>
+  return <div className={`countdown ${colorClass}`}>{formatRemaining(remaining)}</div>
 }

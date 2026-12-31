@@ -138,8 +138,13 @@ export function createEventStore(initial?: Partial<EventState>) {
     setEndTime: (iso) => set({ endMs: endTimeFromLocal(iso, get().timezone) }),
 
     start: () => {
-      const { durationMinutes, endMs } = get()
-      const target = endMs ?? Date.now() + durationMinutes * 60000
+      const { durationMinutes, endMs, pausedMs } = get()
+      // Never discard paused time: when paused, resuming from the stored
+      // remaining milliseconds takes precedence over a fresh duration/end time.
+      const target =
+        pausedMs != null
+          ? Date.now() + pausedMs
+          : endMs ?? Date.now() + durationMinutes * 60000
       set({ endMs: target, isPaused: false, pausedMs: null })
     },
 
