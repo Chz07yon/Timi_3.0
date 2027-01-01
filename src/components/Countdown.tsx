@@ -60,11 +60,11 @@ export function Countdown() {
   if (isAtZero) {
     colorClass = 'times-up'
   } else if (isPaused) {
-    colorClass = 'paused'
+    colorClass = 'countdown--paused'
   } else if (remaining != null && remaining < 60000) {
-    colorClass = 'urgent'
+    colorClass = 'countdown--urgent'
   } else if (remaining != null && remaining < 600000) {
-    colorClass = 'warning'
+    colorClass = 'countdown--warning'
   }
 
   if (isAtZero) {
@@ -73,7 +73,8 @@ export function Countdown() {
   if (isPaused) {
     return (
       <div className={`countdown ${colorClass}`}>
-        {formatRemaining(remaining)} &mdash; Paused
+        <div className="countdown__time">{formatRemaining(remaining)}</div>
+        <div className="countdown__label">Paused</div>
       </div>
     )
   }

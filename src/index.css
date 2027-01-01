@@ -57,11 +57,10 @@ body,
 /* Countdown fills ~85-90% of screen width on 16:9 without overflow. */
 .countdown {
   margin-top: 32px;
-  font-size: clamp(60px, 33vmin, 700px);
+  font-size: 70px;
   font-weight: 800;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #e8e8ea;
-  max-width: 92vw;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -70,13 +69,34 @@ body,
   color: #ffb700; /* under 10 min */
 }
 
-.countdown--urgent,
+.countdown--urgent {
+  color: #ff4d4d; /* under 1 min */
+}
+
 .times-up {
-  color: #ff4d4d; /* under 1 min / Time's up */
+  color: #ff4d4d; /* Time's up */
 }
 
 .countdown--paused {
   color: #ffb700; /* frozen while paused */
+}
+
+/* Paused state: frozen time large, "Paused" label smaller below it. */
+.countdown__time {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.countdown__label {
+  font-size: clamp(20px, 8vmin, 80px);
+  font-weight: 700;
+  margin-top: 16px;
+  white-space: nowrap;
+}
+
+/* "Time's up" is longer text, so size it separately to fit within 92vw. */
+.countdown.times-up {
+  font-size: clamp(40px, 16vmin, 320px);
 }
 
 /* Settings */

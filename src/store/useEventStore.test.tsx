@@ -510,8 +510,8 @@ describe('Display component', () => {
     st.start()
     render(<Display />)
     expect(screen.getByText('00:20:00')).toBeInTheDocument()
-    expect(screen.getByText('00:20:00').closest('.countdown')).not.toHaveClass('warning')
-    expect(screen.getByText('00:20:00').closest('.countdown')).not.toHaveClass('urgent')
+    expect(screen.getByText('00:20:00').closest('.countdown')).not.toHaveClass('countdown--warning')
+    expect(screen.getByText('00:20:00').closest('.countdown')).not.toHaveClass('countdown--urgent')
   })
 
   it('shows countdown amber under 10 min remain', () => {
@@ -520,7 +520,7 @@ describe('Display component', () => {
     st.setEndTime(utcWallClock(EPOCH + 8 * 60000))
     st.start()
     render(<Display />)
-    expect(screen.getByText('00:08:00').closest('.countdown')).toHaveClass('warning')
+    expect(screen.getByText('00:08:00').closest('.countdown')).toHaveClass('countdown--warning')
   })
 
   it('shows countdown red under 1 min remain', () => {
@@ -530,7 +530,7 @@ describe('Display component', () => {
     st.start()
     setNow(EPOCH + 30000) // 30 seconds elapsed → 30 seconds remain
     render(<Display />)
-    expect(screen.getByText('00:00:30').closest('.countdown')).toHaveClass('urgent')
+    expect(screen.getByText('00:00:30').closest('.countdown')).toHaveClass('countdown--urgent')
   })
 
   it('shows countdown red when Time\'s up', () => {
