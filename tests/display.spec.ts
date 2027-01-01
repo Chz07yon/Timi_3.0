@@ -4,6 +4,7 @@ const VIEWPORTS = [
   { name: '1366x768', width: 1366, height: 768 },
   { name: '1920x1080', width: 1920, height: 1080 },
   { name: '3840x2160', width: 3840, height: 2160 },
+  { name: '1024x768', width: 1024, height: 768 },
 ]
 
 const EXPECTED_COLORS: Record<string, string> = {
@@ -28,20 +29,38 @@ function storeState(endMs: number | null, pausedMs: number | null, isPaused: boo
   })
 }
 
+async function getTextWidth(page: any) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.countdown')!
+    const rect = el.getBoundingClientRect()
+    return rect.width
+  })
+}
+
+async function getComputedColor(page: any) {
+  return page.evaluate(() => getComputedStyle(document.querySelector('.countdown')!).color)
+}
+
 async function assertNotClipped(page: any, vp: any) {
   const countdown = page.locator('.countdown')
   const box = await countdown.boundingBox()
   expect(box).not.toBeNull()
   expect(box!.width).toBeGreaterThan(0)
-  // Element must fit inside the viewport with no clipping
   expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width)
   expect(box!.y + box!.height).toBeLessThanOrEqual(vp.height)
+}
+
+async function assertTextWidthPct(page: any, vp: any, minPct: number, maxPct: number) {
+  const textWidth = await getTextWidth(page)
+  const pct = (textWidth / vp.width) * 100
+  expect(pct).toBeGreaterThanOrEqual(minPct)
+  expect(pct).toBeLessThanOrEqual(maxPct)
 }
 
 for (const vp of VIEWPORTS) {
   test.use({ viewport: { width: vp.width, height: vp.height } })
 
-  test(`running countdown is not clipped and neutral-colored [${vp.name}]`, async ({ page }) => {
+  test(`running countdown text width 80-90% and not clipped [${vp.name}]`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     const endMs = Date.now() + 60 * 60000
     await page.goto('/settings')
@@ -55,16 +74,15 @@ for (const vp of VIEWPORTS) {
     await expect(countdown).toBeVisible()
 
     await assertNotClipped(page, vp)
+    await assertTextWidthPct(page, vp, 80, 90)
 
-    const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector('.countdown')!).color
-    )
+    const color = await getComputedColor(page)
     expect(color).toBe(EXPECTED_COLORS.running)
 
     await page.screenshot({ path: `test-results/display-${vp.name}-running.png`, fullPage: true })
   })
 
-  test(`paused countdown shows frozen time with "Paused" label and is not clipped [${vp.name}]`, async ({ page }) => {
+  test(`paused countdown text width 80-90% and not clipped [${vp.name}]`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     const pausedMs = 20 * 60000
     await page.goto('/settings')
@@ -79,16 +97,15 @@ for (const vp of VIEWPORTS) {
     await expect(page.locator('.countdown__label')).toHaveText('Paused')
 
     await assertNotClipped(page, vp)
+    await assertTextWidthPct(page, vp, 80, 90)
 
-    const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector('.countdown')!).color
-    )
+    const color = await getComputedColor(page)
     expect(color).toBe(EXPECTED_COLORS.paused)
 
     await page.screenshot({ path: `test-results/display-${vp.name}-paused.png`, fullPage: true })
   })
 
-  test(`under 10 minutes shows amber and is not clipped [${vp.name}]`, async ({ page }) => {
+  test(`under 10 minutes shows amber, text width 80-90%, not clipped [${vp.name}]`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     const endMs = Date.now() + 8 * 60000
     await page.goto('/settings')
@@ -102,16 +119,15 @@ for (const vp of VIEWPORTS) {
     await expect(countdown).toBeVisible()
 
     await assertNotClipped(page, vp)
+    await assertTextWidthPct(page, vp, 80, 90)
 
-    const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector('.countdown')!).color
-    )
+    const color = await getComputedColor(page)
     expect(color).toBe(EXPECTED_COLORS.under10min)
 
     await page.screenshot({ path: `test-results/display-${vp.name}-under10min.png`, fullPage: true })
   })
 
-  test(`under 1 minute shows red and is not clipped [${vp.name}]`, async ({ page }) => {
+  test(`under 1 minute shows red, text width 80-90%, not clipped [${vp.name}]`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     const endMs = Date.now() + 30000
     await page.goto('/settings')
@@ -125,16 +141,15 @@ for (const vp of VIEWPORTS) {
     await expect(countdown).toBeVisible()
 
     await assertNotClipped(page, vp)
+    await assertTextWidthPct(page, vp, 80, 90)
 
-    const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector('.countdown')!).color
-    )
+    const color = await getComputedColor(page)
     expect(color).toBe(EXPECTED_COLORS.under1min)
 
     await page.screenshot({ path: `test-results/display-${vp.name}-under1min.png`, fullPage: true })
   })
 
-  test(`"Time's up" shows red and fits within 92vw [${vp.name}]`, async ({ page }) => {
+  test(`"Time's up" text width 70-90%, not clipped [${vp.name}]`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     const endMs = Date.now() - 600000
     await page.goto('/settings')
@@ -148,6 +163,7 @@ for (const vp of VIEWPORTS) {
     await expect(countdown).toHaveText("Time's up")
 
     await assertNotClipped(page, vp)
+    await assertTextWidthPct(page, vp, 70, 90)
 
     await page.waitForFunction(
       (expectedColor) => {
@@ -158,9 +174,7 @@ for (const vp of VIEWPORTS) {
       { timeout: 5000 }
     )
 
-    const color = await page.evaluate(
-      () => getComputedStyle(document.querySelector('.countdown')!).color
-    )
+    const color = await getComputedColor(page)
     expect(color).toBe(EXPECTED_COLORS.timesUp)
 
     await page.screenshot({ path: `test-results/display-${vp.name}-times-up.png`, fullPage: true })

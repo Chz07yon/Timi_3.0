@@ -54,13 +54,14 @@ body,
   text-transform: uppercase;
 }
 
-/* Countdown fills ~85-90% of screen width on 16:9 without overflow. */
+/* Countdown fills 80-90% of screen width on 16:9 without overflow. */
 .countdown {
   margin-top: 32px;
-  font-size: 70px;
+  font-size: clamp(35px, 19vw, 800px);
   font-weight: 800;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #e8e8ea;
+  max-width: 92vw;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -73,8 +74,10 @@ body,
   color: #ff4d4d; /* under 1 min */
 }
 
-.times-up {
+.countdown.times-up {
   color: #ff4d4d; /* Time's up */
+  font-size: clamp(25px, 23vw, 800px) !important;
+  max-width: 90vw !important;
 }
 
 .countdown--paused {
