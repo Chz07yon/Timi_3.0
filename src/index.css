@@ -76,7 +76,7 @@ body,
 
 .countdown.times-up {
   color: #ff4d4d; /* Time's up */
-  font-size: clamp(25px, 23vw, 800px) !important;
+  font-size: clamp(25px, 15vw, 800px) !important;
   max-width: 90vw !important;
 }
 

@@ -32,8 +32,20 @@ function storeState(endMs: number | null, pausedMs: number | null, isPaused: boo
 async function getTextWidth(page: any) {
   return page.evaluate(() => {
     const el = document.querySelector('.countdown')!
-    const rect = el.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const rect = range.getBoundingClientRect()
     return rect.width
+  })
+}
+
+async function getTextRect(page: any) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.countdown')!
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const rect = range.getBoundingClientRect()
+    return { left: rect.left, right: rect.right, width: rect.width }
   })
 }
 
@@ -163,7 +175,14 @@ for (const vp of VIEWPORTS) {
     await expect(countdown).toHaveText("Time's up")
 
     await assertNotClipped(page, vp)
-    await assertTextWidthPct(page, vp, 70, 90)
+
+    // Measure rendered text width using Range (not element width, which is capped by max-width)
+    const textRect = await getTextRect(page)
+    const textPct = (textRect.width / vp.width) * 100
+    expect(textPct).toBeGreaterThanOrEqual(70)
+    expect(textPct).toBeLessThanOrEqual(90)
+    expect(textRect.left).toBeGreaterThanOrEqual(0)
+    expect(textRect.right).toBeLessThanOrEqual(vp.width)
 
     await page.waitForFunction(
       (expectedColor) => {
